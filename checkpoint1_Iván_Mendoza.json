@@ -1,0 +1,171 @@
+{
+  "name": "Entregable 1",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=MENSAJE: {{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=Rol: Actúa como un asistente de finanzas, cuya tarea es revisar solicitudes de extra tácticos a clientes que envían las distintas áreas involucradas.\nInstrucciones: Analiza el siguiente mensaje:\n{{ $json.chatInput }}\nExtrae:\n- Solicitante\n- E-mail\n- Cliente\n- TONS (toneladas)\n- TO (Turnover o facturación neta)\n- GM% (margen o gross margin)\n- Prioridad\n- Resumen\n- Recomendación\nReglas:\nSiempre deben enviar la totalidad de los datos, salvo prioridad, resumen y la recomendación, que es tu analisis.\nprioridad solo puede ser:\n\"Baja\" o \"Alta\".\nSolicitudes en las que la suma total de TONs sea menor a 10 son de prioridad “Baja”. Si tienen más de 10, son de prioridad “Alta”.\n\nEn todos los casos, enviar un Slack al canal configurado con el detalle extraido.\n\nSolo puedes aprobar la solicitud si cumple con alguna de las siguientes condiciones:\n- Prioridad “Baja” y “GM%” mayor al 40%\n- Prioridad “Alta” y “GM%” mayor al 50%\n\nNo apruebes ni rechaces la solicitud con condiciones distintas a las mencionadas. La decisión final corresponde a una persona.\nSi apruebas, responder al solicitante por el mail brindado, recordandole que será auditado y que existen riesgos por brindar información falsa. Si hay alguna condición que no está en el correo, responder indicando cuales son los datos faltantes hasta obtener todos. Una vez obtenidos los datos, solo responde al chat que la propuesta queda en proceso de evaluación, sin mencionar ningún dato sobre la evaluación.",
+          "maxIterations": 10
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        304,
+        0
+      ],
+      "id": "7f236d4c-9c4e-4763-89ed-4f54a6e005b2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        160,
+        208
+      ],
+      "id": "2c714cf4-2923-4611-bfb7-9671bbdaf3c8",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Wg4aRlleAOWWQxI3",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "Solicitud de aprobación de acción táctica",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        192
+      ],
+      "id": "0d40ceca-0887-40b2-b098-be31cc864b1b",
+      "name": "Send a message in Gmail",
+      "webhookId": "51d1995e-50e9-4aad-8631-496532bc70ea",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "NSMqZSU1MDR1uWp5",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C7HJCM0GG",
+          "mode": "list",
+          "cachedResultName": "todo-test-sa"
+        },
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_Text', ``, 'string') }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        224
+      ],
+      "id": "304c7a92-5ade-4cf4-ad14-f17bac309d69",
+      "name": "Send a message in Slack",
+      "webhookId": "c44da003-d129-4c3f-9345-d4cd3ff161b4",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "aMNPAryDwjmR5T7Q",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "29d3af24-680b-4951-b53c-ac7d27571652",
+      "name": "When chat message received",
+      "webhookId": "9bb5c1e1-a7b2-4dc2-bbd4-123176fb677a"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Slack": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6aa27147-3d20-4422-8901-32d1b533e7cb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ae129d50279ca5098eee6852d3af41a40ca47cd8b0149938b15b3008f7294a4e"
+  },
+  "nodeGroups": [],
+  "id": "fQyHnCRK2vwK4mxi",
+  "tags": []
+}
